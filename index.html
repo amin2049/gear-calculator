@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ماشین‌حساب دنده‌های تعویضی</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body{font-family:'Vazirmatn',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#eef1f3;color:#14212b;
+       padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .num{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+  input[type=text]{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .dial{background:#14212b;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,transparent 1px 12px)}
+  .spin{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+  :focus-visible{outline:3px solid #c9822b;outline-offset:2px}
+  thead th{position:sticky;top:0;background:#e3e8ec}
+</style>
+</head>
+<body class="min-h-screen">
+<main class="mx-auto max-w-5xl px-4 py-6 sm:py-10 space-y-5">
+
+  <header>
+    <h1 class="text-2xl sm:text-3xl font-extrabold">ماشین‌حساب دنده‌های تعویضی</h1>
+    <p class="text-slate-600 mt-1 text-sm sm:text-base">چهار دنده A، B، E و F را پیدا می‌کند که نسبت <span class="num">A·E / B·F</span> به نسبت هدف نزدیک باشد.</p>
+  </header>
+
+  <!-- Inputs -->
+  <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+      <label class="block"><span class="text-sm font-semibold">زاویه (درجه)</span>
+        <input id="angle" type="text" inputmode="decimal" autocomplete="off" placeholder="20" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-base"></label>
+      <label class="block"><span class="text-sm font-semibold">ضریب j</span>
+        <input id="j" type="text" inputmode="decimal" autocomplete="off" placeholder="1.5" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-base"></label>
+      <label class="block"><span class="text-sm font-semibold">حداقل دنده</span>
+        <input id="min" type="text" inputmode="numeric" value="24" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-base"></label>
+      <label class="block"><span class="text-sm font-semibold">حداکثر دنده</span>
+        <input id="max" type="text" inputmode="numeric" value="80" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-base"></label>
+      <label class="block col-span-2 lg:col-span-1"><span class="text-sm font-semibold">تلرانس</span>
+        <input id="tol" type="text" inputmode="decimal" value="0.0001" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-base"></label>
+    </div>
+
+    <div class="mt-4 flex flex-col sm:flex-row sm:items-center gap-4 sm:justify-between">
+      <div class="space-y-2">
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input id="sym" type="checkbox" checked class="h-5 w-5 accent-amber-700">
+          <span>حذف حالت‌های متقارن تکراری (A ≤ E و B ≤ F)</span></label>
+        <label class="flex items-center gap-2 text-sm">
+          <span>حداکثر نتایج</span>
+          <input id="limit" type="text" inputmode="numeric" value="5000" class="num w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-sm"></label>
+      </div>
+      <button id="go" class="rounded-xl bg-[#1f4e79] hover:bg-[#173d60] active:scale-[.98] text-white font-extrabold px-8 py-3.5 text-lg shadow transition flex items-center justify-center gap-2">
+        <svg id="spinner" class="spin hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="9" stroke-opacity=".3"/><path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round"/></svg>
+        <span id="goText">محاسبه / جستجو</span>
+      </button>
+    </div>
+    <p id="err" class="hidden mt-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm px-3 py-2" role="alert"></p>
+  </section>
+
+  <!-- Target ratio -->
+  <section class="dial rounded-2xl p-5 sm:p-7 text-white flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+    <div>
+      <div class="text-slate-300 text-sm">نسبت هدف (R)</div>
+      <div id="R" class="num text-4xl sm:text-6xl font-extrabold text-amber-300 tracking-tight">—</div>
+    </div>
+    <div class="text-slate-300 text-xs sm:text-sm num leading-6">R = 7.95775 · sin(i · 3.141592 / 180) / j</div>
+  </section>
+
+  <!-- Results -->
+  <section id="resultsBox" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200">
+      <div>
+        <div class="font-extrabold text-lg">نتایج: <span id="total" class="num">0</span></div>
+        <div id="meta" class="text-sm text-slate-600"></div>
+      </div>
+      <div class="flex gap-2">
+        <button id="copy" class="rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 px-4 py-2 text-sm font-semibold">کپی نتایج</button>
+        <button id="share" class="rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 px-4 py-2 text-sm font-semibold">اشتراک‌گذاری</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto max-h-[70vh] overflow-y-auto" dir="ltr">
+      <table class="w-full text-sm num whitespace-nowrap">
+        <thead><tr class="text-left text-slate-700">
+          <th class="px-3 py-2.5">#</th><th class="px-3 py-2.5">A</th><th class="px-3 py-2.5">B</th>
+          <th class="px-3 py-2.5">E</th><th class="px-3 py-2.5">F</th>
+          <th class="px-3 py-2.5">C = A·E / B·F</th><th class="px-3 py-2.5">Error</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div id="moreWrap" class="hidden p-3 text-center border-t border-slate-200">
+      <button id="more" class="rounded-lg bg-slate-100 hover:bg-slate-200 px-5 py-2 text-sm font-semibold">نمایش ۲۰۰ ردیف بعدی</button>
+    </div>
+    <p id="empty" class="hidden p-6 text-center text-slate-600">ترکیبی پیدا نشد. بازهٔ دنده را بازتر کنید یا تلرانس را بزرگ‌تر بگذارید.</p>
+  </section>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 hidden rounded-full bg-slate-900 text-white text-sm px-5 py-2.5 shadow-lg" role="status"></div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PI = 3.141592, K = 7.95775, PAGE = 200, CAP = 999;
+  let all = [], shown = 0, prec = 6;
+
+  // Accept Persian/Arabic digits and decimal separators (. , ٫ ،)
+  const norm = s => s.trim()
+    .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x06F0)
+    .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660)
+    .replace(/[,٫،]/g, '.');
+  const num = s => { const t = norm(s); return t !== '' && /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t) ? parseFloat(t) : NaN; };
+  const int = s => { const t = norm(s); return /^\d+$/.test(t) ? parseInt(t, 10) : NaN; };
+
+  // Search core: a generator, so it can run in a Web Worker or, if workers are blocked, in small slices on the main thread.
+  function* core(d) {
+    const {R, min, max, tol, sym, limit} = d;
+    const S = 1048576;                       // key = product*2^20 + x*1024 + y
+    const n = max - min + 1, size = sym ? n*(n+1)/2 : n*n;
+    const keys = new Float64Array(size); let k = 0;
+    for (let x = min; x <= max; x++) for (let y = sym ? x : min; y <= max; y++) keys[k++] = x*y*S + x*1024 + y;
+    keys.sort();
+    const lower = t => { let lo = 0, hi = size; while (lo < hi) { const m = (lo+hi) >>> 1; if (keys[m] < t) lo = m+1; else hi = m; } return lo; };
+    let out = [], total = 0, tick = Date.now();
+    const prune = () => { out.sort((p,q) => p[5]-q[5] || p[0]-q[0] || p[1]-q[1] || p[2]-q[2] || p[3]-q[3]); out.length = Math.min(out.length, limit); };
+    for (let b = min; b <= max; b++) {
+      for (let f = sym ? b : min; f <= max; f++) {
+        const p = b*f, lo = Math.max(1, Math.ceil((R-tol)*p)), hi = Math.floor((R+tol)*p);
+        if (hi < lo) continue;
+        for (let i = lower(lo*S); i < size; i++) {
+          const key = keys[i], prod = Math.floor(key / S);
+          if (prod > hi) break;
+          const a = Math.floor(key / 1024) % 1024, ee = key % 1024;
+          const c = (a*ee) / (b*f), err = Math.abs(c - R);
+          if (err < tol) { total++; out.push([a, b, ee, f, c, err]); if (out.length > limit*2) prune(); }
+        }
+      }
+      if (Date.now() - tick > 50) { tick = Date.now(); yield (b-min+1)/n; }
+    }
+    prune();
+    return {total, out};
+  }
+  const workerSrc = core.toString() + `
+    onmessage = e => { const g = core(e.data); let r;
+      while (!(r = g.next()).done) postMessage({progress: r.value});
+      postMessage({done: true, total: r.value.total, out: r.value.out}); };`;
+  let job = 0;
+
+  const err = msg => { const el = $('err'); el.textContent = msg || ''; el.classList.toggle('hidden', !msg); };
+  const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hidden'), 1800); };
+  const busy = on => { $('spinner').classList.toggle('hidden', !on); $('go').disabled = on; $('go').classList.toggle('opacity-70', on); };
+
+  function renderRows() {
+    const end = Math.min(all.length, shown + PAGE), frag = [];
+    for (let i = shown; i < end; i++) {
+      const [a, b, e, f, c, er] = all[i];
+      frag.push(`<tr class="${i % 2 ? 'bg-slate-50' : ''} border-t border-slate-100"><td class="px-3 py-2 text-slate-500">${i + 1}</td>` +
+        `<td class="px-3 py-2 font-semibold">${a}</td><td class="px-3 py-2 font-semibold">${b}</td><td class="px-3 py-2 font-semibold">${e}</td><td class="px-3 py-2 font-semibold">${f}</td>` +
+        `<td class="px-3 py-2 text-[#1f4e79] font-semibold">${c.toFixed(prec)}</td><td class="px-3 py-2 text-amber-800">${er.toFixed(prec)}</td></tr>`);
+    }
+    $('rows').insertAdjacentHTML('beforeend', frag.join(''));
+    shown = end;
+    $('moreWrap').classList.toggle('hidden', shown >= all.length);
+  }
+
+  function textOut() {
+    return 'R=' + $('R').textContent + '\n#\tA\tB\tE\tF\tC\tError\n' +
+      all.map((r, i) => [i + 1, r[0], r[1], r[2], r[3], r[4].toFixed(prec), r[5].toFixed(prec)].join('\t')).join('\n');
+  }
+
+  $('go').addEventListener('click', () => {
+    err('');
+    const angle = num($('angle').value), j = num($('j').value), min = int($('min').value), max = int($('max').value);
+    const tol = num($('tol').value), limit = int($('limit').value);
+    if (isNaN(angle)) return err('زاویه را به‌صورت عدد وارد کنید.');
+    if (isNaN(j) || j <= 0) return err('ضریب j باید عددی بزرگ‌تر از صفر باشد.');
+    if (isNaN(min) || min < 1) return err('حداقل دنده باید عدد صحیح و حداقل ۱ باشد.');
+    if (isNaN(max) || max > CAP) return err('حداکثر دنده باید عدد صحیح و حداکثر ' + CAP + ' باشد.');
+    if (min > max) return err('حداقل دنده نباید از حداکثر بزرگ‌تر باشد.');
+    if (isNaN(tol) || tol <= 0) return err('تلرانس باید عددی بزرگ‌تر از صفر باشد.');
+    if (isNaN(limit) || limit < 1) return err('حداکثر نتایج باید عدد صحیح مثبت باشد.');
+
+    const R = (K * Math.sin(angle * (PI / 180.0))) / j;
+    $('R').textContent = isFinite(R) ? R.toFixed(6) : '—';
+    if (!isFinite(R) || R <= 0) return err('نسبت هدف باید مثبت باشد (زاویه بین ۰ و ۱۸۰ درجه).');
+
+    const id = ++job, data = {R, min, max, tol, sym: $('sym').checked, limit};
+    busy(true); $('goText').textContent = 'در حال پردازش…';
+    const t0 = performance.now();
+    const idle = () => { busy(false); $('goText').textContent = 'محاسبه / جستجو'; };
+    const progress = p => { if (id === job) $('goText').textContent = 'در حال پردازش… ' + Math.round(p * 100) + '٪'; };
+    const fail = () => { if (id !== job) return; err('خطا در پردازش. بازهٔ دنده را کوچک‌تر کنید.'); idle(); };
+    const done = d => {
+      if (id !== job) return;
+      all = d.out; shown = 0; $('rows').innerHTML = '';
+      $('resultsBox').classList.remove('hidden');
+      $('total').textContent = d.total;
+      $('meta').textContent = (d.total > all.length ? `${all.length} نتیجهٔ با کمترین خطا نمایش داده می‌شود · ` : '') +
+        Math.round(performance.now() - t0) + ' میلی‌ثانیه';
+      $('empty').classList.toggle('hidden', all.length > 0);
+      renderRows(); idle();
+    };
+    // Fallback: same search, run in short slices on the main thread (used when the browser blocks Workers).
+    const inline = () => {
+      const g = core(data);
+      const step = () => {
+        if (id !== job) return;
+        let r; try { r = g.next(); } catch { return fail(); }
+        if (r.done) done(r.value); else { progress(r.value); setTimeout(step, 0); }
+      };
+      step();
+    };
+    let w = null;
+    try { w = new Worker(URL.createObjectURL(new Blob([workerSrc], {type: 'text/javascript'}))); } catch { w = null; }
+    if (!w) return inline();
+    w.onmessage = ev => {
+      const d = ev.data;
+      if (d.done) { w.terminate(); done(d); } else progress(d.progress);
+    };
+    w.onerror = ev => { ev.preventDefault && ev.preventDefault(); w.terminate(); inline(); };
+    w.postMessage(data);
+  });
+
+  $('more').addEventListener('click', renderRows);
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(textOut()); toast('کپی شد'); }
+    catch { const t = document.createElement('textarea'); t.value = textOut(); document.body.appendChild(t); t.select();
+            try { document.execCommand('copy'); toast('کپی شد'); } catch { toast('کپی انجام نشد'); } t.remove(); }
+  });
+  $('share').addEventListener('click', async () => {
+    if (navigator.share) { try { await navigator.share({title: 'دنده‌های تعویضی', text: textOut()}); } catch {} }
+    else $('copy').click();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'text') $('go').click(); });
+})();
+</script>
+</body>
+</html>
